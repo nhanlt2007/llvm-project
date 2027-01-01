@@ -169,11 +169,13 @@ def which(command, paths=None):
     if paths is None:
         paths = os.environ.get("PATH", "")
 
+    def is_executable(path):
+        return os.path.isfile(path) and os.access(path, os.X_OK)
+
     # Check for absolute match first.
-    if os.path.isabs(command) and os.path.isfile(command):
+    if os.path.isabs(command) and is_executable(command):
         return os.path.normcase(os.path.normpath(command))
 
-    # Would be nice if Python had a lib function for this.
     if not paths:
         paths = os.defpath
 
@@ -191,9 +193,12 @@ def which(command, paths=None):
 
     # Search the paths...
     for path in paths.split(os.pathsep):
+        # An empty entry should not implicitly search lit's working directory.
+        if not path:
+            continue
         for ext in pathext:
             p = os.path.join(path, command + ext)
-            if os.path.exists(p) and not os.path.isdir(p):
+            if is_executable(p):
                 return os.path.normcase(os.path.abspath(p))
 
     return None

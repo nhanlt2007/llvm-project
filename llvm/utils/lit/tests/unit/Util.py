@@ -1,12 +1,41 @@
 # RUN: %{python} %s
 # UNSUPPORTED: system-windows
 
-import unittest
+import os
 import platform
+import tempfile
 import time
+import unittest
+from pathlib import Path
 
-from lit.util import runCommandCached
+from lit.util import runCommandCached, which
 from lit.LitConfig import LitConfig
+
+
+class TestWhich(unittest.TestCase):
+    def test_skip_non_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = Path(tmp) / "tool"
+            first.touch(mode=0o644)
+            self.assertIsNone(which("tool", tmp))
+            self.assertIsNone(which(str(first), tmp))
+
+            second = Path(tmp) / "bin" / "tool"
+            second.parent.mkdir()
+            second.touch(mode=0o755)
+            paths = os.pathsep.join([tmp, str(second.parent)])
+            self.assertEqual(which("tool", paths), str(second))
+
+    def test_empty_path_component(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(tmp)
+                Path("tool").touch(mode=0o755)
+                self.assertIsNone(which("tool", "missing" + os.pathsep))
+                self.assertEqual(which("tool", "."), os.path.abspath("tool"))
+            finally:
+                os.chdir(old_cwd)
 
 
 class TestCommandCache(unittest.TestCase):
