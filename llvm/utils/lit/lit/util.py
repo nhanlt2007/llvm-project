@@ -191,6 +191,9 @@ def which(command, paths=None):
 
     # Search the paths...
     for path in paths.split(os.pathsep):
+        # Do not implicitly search lit's working directory for empty entries.
+        if not path:
+            continue
         for ext in pathext:
             p = os.path.join(path, command + ext)
             if os.path.exists(p) and not os.path.isdir(p):

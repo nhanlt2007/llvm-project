@@ -1,12 +1,30 @@
 # RUN: %{python} %s
 # UNSUPPORTED: system-windows
 
-import unittest
+import os
 import platform
+import tempfile
 import time
+import unittest
+from pathlib import Path
 
-from lit.util import runCommandCached
+from lit.util import runCommandCached, which
 from lit.LitConfig import LitConfig
+
+
+class TestWhich(unittest.TestCase):
+    def test_empty_path_component(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(tmp)
+                Path("tool").touch(mode=0o755)
+                for paths in ("missing:", ":missing", "missing::other"):
+                    with self.subTest(paths=paths):
+                        self.assertIsNone(which("tool", paths))
+                self.assertEqual(which("tool", "."), os.path.abspath("tool"))
+            finally:
+                os.chdir(old_cwd)
 
 
 class TestCommandCache(unittest.TestCase):
